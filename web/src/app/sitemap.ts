@@ -13,6 +13,7 @@ const ROUTES = [
   { path: "/contractors", priority: 0.9 },
   { path: "/dashboard", priority: 0.8 },
   { path: "/verify", priority: 0.7 },
+  { path: "/timeline", priority: 0.7 },
   { path: "/methodology", priority: 0.6 },
 ];
 

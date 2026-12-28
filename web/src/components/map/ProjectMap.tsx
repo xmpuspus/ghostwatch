@@ -20,6 +20,7 @@ import BeforeAfterSlider from "@/components/satellite/BeforeAfterSlider";
 import WaybackComparison, { type WaybackRelease } from "@/components/satellite/WaybackComparison";
 import { STRINGS, useLang, type Lang } from "@/lib/lang";
 import type { Project, VerificationStatus, VerificationResult } from "@/types/project";
+import { timelineHref } from "@/lib/contract-timeline";
 
 type MapStyle = "streets" | "satellite" | "light";
 
@@ -836,6 +837,12 @@ function PopupCard({ project, caseData }: { project: Project; caseData?: Verific
           <Row icon={<Calendar size={12} />} label="Completion" value={project.target_completion} />
         )}
       </div>
+      <a
+        href={timelineHref(project.id)}
+        className="mt-3 inline-flex min-h-10 items-center gap-2 rounded border border-[var(--accent-line)] px-3 text-xs font-semibold text-[var(--color-accent)]"
+      >
+        <Calendar size={14} aria-hidden="true" /> Open contract timeline
+      </a>
       {caseData && (
         <a
           href={`/verify?id=${project.id}`}

@@ -11,6 +11,8 @@ interface BeforeAfterSliderProps {
   afterDate?: string;
   height?: number;
   classification?: string;
+  initialPosition?: number;
+  introMotion?: boolean;
 }
 
 export default function BeforeAfterSlider({
@@ -20,8 +22,10 @@ export default function BeforeAfterSlider({
   afterDate,
   height = 400,
   classification,
+  initialPosition = 50,
+  introMotion = true,
 }: BeforeAfterSliderProps) {
-  const [position, setPosition] = useState(50);
+  const [position, setPosition] = useState(initialPosition);
   const [isDragging, setIsDragging] = useState(false);
   const [intro, setIntro] = useState(true);
   const [touched, setTouched] = useState(false);
@@ -33,13 +37,17 @@ export default function BeforeAfterSlider({
   useEffect(() => {
     setTouched(false);
     setIntro(true);
-    setPosition(50);
+    setPosition(initialPosition);
+    if (!introMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setIntro(false);
+      return;
+    }
     const t1 = setTimeout(() => setPosition(82), 250);
     const t2 = setTimeout(() => setPosition(20), 850);
     const t3 = setTimeout(() => setPosition(50), 1500);
     const t4 = setTimeout(() => setIntro(false), 1950);
     return () => [t1, t2, t3, t4].forEach(clearTimeout);
-  }, [beforeUrl, afterUrl]);
+  }, [beforeUrl, afterUrl, initialPosition, introMotion]);
 
   const handleMove = useCallback(
     (clientX: number) => {

@@ -64,6 +64,39 @@ Cases come from flood control. They use the same 500m buffer and the same before
 
 These feed the before/after slider. Every other project opens the Esri Wayback historical viewer instead, which shows imagery and no verdict.
 
+## Contract timeline
+
+Choose a project on the map and select **Open contract timeline**. Any mapped contract can also open from `/timeline/?id=<contractId>`. Each timeline stop has an `at` value in the URL. For example, `/timeline/?id=19CG0158&at=flood-2024-07-22` opens the July 22 Carina radar pass at Capalangan Creek. The historical basemap stop keeps both Esri release IDs in the link.
+
+- **Contract record.** The DPWH snapshot carries the budget and reported work dates. The Atlas PH archive adds approved budget and reported contract value for exact IDs where the source supplies a single unambiguous amount. A dated award notice or proof of payment requires other records.
+- **Imagery.** Gallery projects reuse GhostWatch’s dated Sentinel-2 composites. Every mapped project has access to Esri’s historical basemap comparisons. Basemap release dates describe Esri’s editions. Collection dates can differ by site.
+- **Carina.** For map points inside the published study area, each of the four dated Sentinel-1 passes shows the nearest FloodWatch.PH polygon, measured in EPSG:32651. Zero distance with intersection means the polygon covers the recorded planning coordinate. A nonintersecting distance can round to zero under half a metre. The polygons cover dated radar detections within the study area, with gaps outside it and uncertainty inside it. FloodWatch.PH data is CC BY 4.0 and contains modified Copernicus Sentinel data 2024.
+- **Audit and inspections.** An audit link needs an exact contract ID and a dated, cited record. The reviewed May 2026 list lacked exact matches. Site inspections are unavailable in this view.
+
+`web/public/data/timeline/index.json` pins input and output SHA-256 values, source URLs, snapshot dates and the mapped count. The browser loads only the requested two-character ID shard. The Carina GeoJSON loads when a radar stop opens. Timeline files use a separate manifest from the existing seven-file GhostWatch bake.
+
+To regenerate, use the DPWH parquet from the revision in `manifest.json` and these dated public snapshots. The Atlas PH CSV is the original FloodWatch data export copied to Atlas PH under `data/floodwatch/`. Keep the staged filenames so the bake can record their origin with their hashes.
+
+```text
+data/raw/dpwh/dpwh_projects.parquet
+data/raw/timeline/flood_control__floodcontrol_data__0__20251004_233415.csv
+data/raw/timeline/flood_carina_2024.geojson
+data/raw/timeline/flood_carina_2024_meta.json
+data/raw/timeline/_coa_flagged.json
+```
+
+In the FloodWatch.PH repository, find the GeoJSON and metadata under `site/public/data/`. Find its audit input under `pipeline/`. The bake runs offline with the snapshots.
+
+```bash
+uv run --extra timeline --extra dev python scripts/bake_contract_timeline.py
+uv run --extra timeline --extra dev pytest tests/test_contract_timeline.py
+uv run --extra dev python scripts/validate_data.py
+npm --prefix web run build
+python3 -m http.server 4188 --bind 127.0.0.1 --directory web/out
+# In a second terminal, with Python Playwright and Chromium installed:
+python3 tests/browser_contract_timeline.py http://127.0.0.1:4188 tmp/timeline-checks
+```
+
 ## contractors.json
 
 The nine firms whose contractor licences PCAB revoked on 2025-09-01, under Resolution 075, s. 2025.

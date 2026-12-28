@@ -14,6 +14,9 @@ interface Props {
   lng: number;
   releases: WaybackRelease[];
   height?: number;
+  selection?: { before?: string; after?: string };
+  onSelection?: (side: "before" | "after", value: string) => void;
+  intro?: boolean;
 }
 
 const TILE = (rnum: string) =>
@@ -39,7 +42,15 @@ function thinReleases(releases: WaybackRelease[]): WaybackRelease[] {
   return out;
 }
 
-export default function WaybackComparison({ lat, lng, releases, height = 300 }: Props) {
+export default function WaybackComparison({
+  lat,
+  lng,
+  releases,
+  height = 300,
+  selection,
+  onSelection,
+  intro = true,
+}: Props) {
   const options = useMemo(() => thinReleases(releases), [releases]);
 
   // Default before = newest snapshot on/before 2018 — a wide window back from the
@@ -50,8 +61,15 @@ export default function WaybackComparison({ lat, lng, releases, height = 300 }: 
   }, [options]);
   const defaultAfter = options[options.length - 1]?.rnum ?? "";
 
-  const [beforeRnum, setBeforeRnum] = useState(defaultBefore);
-  const [afterRnum, setAfterRnum] = useState(defaultAfter);
+  const [localBefore, setBeforeRnum] = useState(defaultBefore);
+  const [localAfter, setAfterRnum] = useState(defaultAfter);
+  const valid = (id?: string) => options.some((release) => release.rnum === id);
+  const beforeRnum = selection
+    ? (valid(selection.before) ? selection.before! : defaultBefore)
+    : localBefore;
+  const afterRnum = selection
+    ? (valid(selection.after) ? selection.after! : defaultAfter)
+    : localAfter;
   const [pos, setPos] = useState(0.5);
   const [touched, setTouched] = useState(false);
 
@@ -116,11 +134,13 @@ export default function WaybackComparison({ lat, lng, releases, height = 300 }: 
     setTimeout(() => updateClip.current(), 0);
 
     // Auto-wipe intro so the comparison is obvious.
-    const seq = [
-      setTimeout(() => setPos(0.8), 300),
-      setTimeout(() => setPos(0.22), 950),
-      setTimeout(() => setPos(0.5), 1600),
-    ];
+    const seq = intro && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? [
+          setTimeout(() => setPos(0.8), 300),
+          setTimeout(() => setPos(0.22), 950),
+          setTimeout(() => setPos(0.5), 1600),
+        ]
+      : [];
 
     return () => {
       seq.forEach(clearTimeout);
@@ -255,13 +275,13 @@ export default function WaybackComparison({ lat, lng, releases, height = 300 }: 
           label="Older"
           value={beforeRnum}
           options={options}
-          onChange={setBeforeRnum}
+          onChange={(value) => onSelection ? onSelection("before", value) : setBeforeRnum(value)}
         />
         <DatePicker
           label="Newer"
           value={afterRnum}
           options={options}
-          onChange={setAfterRnum}
+          onChange={(value) => onSelection ? onSelection("after", value) : setAfterRnum(value)}
         />
       </div>
       <p className="px-3 pt-2 text-[11px] leading-snug" style={{ color: "var(--color-text-muted)" }}>
