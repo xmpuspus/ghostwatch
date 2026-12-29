@@ -135,6 +135,28 @@ def main():
         expect(page.get_by_role("heading", name="Infrastructure Time Machine")).to_be_visible()
         expect(page.get_by_text("₱18,604,467.68", exact=True)).to_be_visible()
         expect(page.get_by_text("Dec 3, 2019", exact=True).last).to_be_visible()
+        fonts = page.evaluate(
+            """async () => {
+                const expected = [
+                    ['700 16px "Archivo Variable"', 'Contract timeline'],
+                    ['400 16px "Hanken Grotesk Variable"', 'Pagbaha'],
+                    ['400 16px "IBM Plex Mono"', '₱19CG0158'],
+                ];
+                const faces = await Promise.all(expected.map(([font, sample]) =>
+                    document.fonts.load(font, sample)
+                ));
+                const assets = performance.getEntriesByType('resource')
+                    .map((entry) => new URL(entry.name))
+                    .filter((url) => url.pathname.endsWith('.woff2'));
+                return {
+                    loaded: faces.every((group) => group.length &&
+                        group.every((face) => face.status === 'loaded')),
+                    local: assets.length >= 3 &&
+                        assets.every((url) => url.origin === location.origin),
+                };
+            }"""
+        )
+        assert fonts == {"loaded": True, "local": True}, fonts
         page.screenshot(path=args.output / "01-contract-desktop.png")
 
         nav = page.get_by_role("navigation", name="Contract timeline")

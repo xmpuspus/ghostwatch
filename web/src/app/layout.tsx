@@ -1,26 +1,16 @@
 import type { Metadata } from "next";
-import { Archivo, Hanken_Grotesk, IBM_Plex_Mono } from "next/font/google";
+import "@fontsource-variable/archivo/wght.css";
+import "@fontsource-variable/hanken-grotesk/wght.css";
+import "@fontsource/ibm-plex-mono/latin-400.css";
+import "@fontsource/ibm-plex-mono/latin-500.css";
+import "@fontsource/ibm-plex-mono/latin-600.css";
+import "@fontsource/ibm-plex-mono/latin-ext-400.css";
+import "@fontsource/ibm-plex-mono/latin-ext-500.css";
+import "@fontsource/ibm-plex-mono/latin-ext-600.css";
 import "./globals.css";
 import "leaflet/dist/leaflet.css";
 import Header from "@/components/layout/Header";
 import { LangProvider } from "@/lib/lang";
-
-// Sentinel Instrument type system — a sharp grotesk display, a humanist grotesk
-// body, and a precise mono reserved for measured data (coords, %, ₱, dates).
-const display = Archivo({
-  subsets: ["latin"],
-  variable: "--font-display",
-  weight: ["500", "600", "700", "800", "900"],
-});
-const body = Hanken_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-body",
-});
-const mono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-mono",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://tulaypinoy.ph"),
@@ -43,10 +33,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html
-      lang="en"
-      className={`${display.variable} ${body.variable} ${mono.variable}`}
-    >
+    <html lang="en">
       <body>
         <LangProvider>
           <Header />

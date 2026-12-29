@@ -46,6 +46,9 @@
   --glass-shadow-elevated: 0 1px 0 rgba(230, 237, 234, 0.05), 0 16px 48px rgba(0, 0, 0, 0.6);
 
   /* Fonts */
+  --font-display: "Archivo Variable";
+  --font-body: "Hanken Grotesk Variable";
+  --font-mono: "IBM Plex Mono";
   --font-display-stack: var(--font-display), "Archivo", system-ui, sans-serif;
   --font-body-stack: var(--font-body), "Hanken Grotesk", system-ui, sans-serif;
   --font-mono-stack: var(--font-mono), "IBM Plex Mono", ui-monospace, monospace;

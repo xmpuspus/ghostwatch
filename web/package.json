@@ -9,6 +9,9 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "6.0.1",
+    "@fontsource-variable/hanken-grotesk": "6.0.1",
+    "@fontsource/ibm-plex-mono": "6.0.1",
     "clsx": "^2.1.1",
     "framer-motion": "^11.15.0",
     "leaflet": "^1.9.4",
