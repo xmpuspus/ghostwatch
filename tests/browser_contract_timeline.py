@@ -82,6 +82,12 @@ def check_wayback(browser, base, output):
     expect(mobile.get_by_role("combobox", name="Mas luma")).to_be_visible()
     expect(mobile.get_by_role("button", name="Palakihin")).to_be_visible()
     assert mobile.evaluate("document.documentElement.scrollWidth === window.innerWidth")
+    mobile.set_viewport_size({"width": 320, "height": 844})
+    labels = mobile.locator(".ct-imagery .coord.absolute").all()
+    assert len(labels) == 2
+    first, second = [label.bounding_box() for label in labels]
+    assert first and second and first["x"] + first["width"] <= second["x"]
+    mobile.set_viewport_size({"width": 390, "height": 844})
     wait_for_tiles(mobile)
     mobile.screenshot(path=output / "06-wayback-filipino-phone.png", full_page=True)
 

@@ -103,7 +103,9 @@ export default function WaybackComparison({
   // Build the map once.
   useEffect(() => {
     if (!mapEl.current || mapRef.current || !beforeRnum || !afterRnum) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const map = L.map(mapEl.current, {
+      fadeAnimation: !reducedMotion,
       center: [lat, lng],
       zoom: 16,
       minZoom: 11,
@@ -151,7 +153,7 @@ export default function WaybackComparison({
     setTimeout(() => updateClip.current(), 0);
 
     // Auto-wipe intro so the comparison is obvious.
-    const seq = intro && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const seq = intro && !reducedMotion
       ? [
           setTimeout(() => setPos(0.8), 300),
           setTimeout(() => setPos(0.22), 950),
@@ -264,16 +266,16 @@ export default function WaybackComparison({
 
         {/* Date readouts */}
         <div
-          className="coord pointer-events-none absolute left-12 top-3 z-[600] rounded px-2 py-1 text-[10px] uppercase tracking-wider"
+          className="coord pointer-events-none absolute left-12 top-3 z-[600] rounded px-2 py-1 text-[9px] uppercase sm:text-[10px] sm:tracking-wider"
           style={{ backgroundColor: "rgba(11,14,15,0.78)", color: "var(--color-text-secondary)" }}
         >
-          {t("Older")} · {dateOf(beforeRnum)}
+          <span className="hidden sm:inline">{t("Older")} · </span>{dateOf(beforeRnum)}
         </div>
         <div
-          className="coord pointer-events-none absolute right-3 top-3 z-[600] rounded px-2 py-1 text-[10px] uppercase tracking-wider"
+          className="coord pointer-events-none absolute right-3 top-3 z-[600] rounded px-2 py-1 text-[9px] uppercase sm:text-[10px] sm:tracking-wider"
           style={{ backgroundColor: "rgba(11,14,15,0.78)", color: "var(--color-text-secondary)" }}
         >
-          {t("Newer")} · {dateOf(afterRnum)}
+          <span className="hidden sm:inline">{t("Newer")} · </span>{dateOf(afterRnum)}
         </div>
 
         {!touched && !sameImagery && (
