@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { CircleMarker, GeoJSON, MapContainer, Polyline, ScaleControl, TileLayer } from "react-leaflet";
 import type { FeatureCollection } from "geojson";
 import { TILE_LAYERS } from "@/lib/constants";
+import { useTimelineText } from "@/lib/timeline-text";
 import { DATA_PATH } from "@/lib/contract-timeline";
-import "leaflet/dist/leaflet.css";
 
 let carina: Promise<FeatureCollection> | undefined;
 
@@ -33,6 +33,7 @@ export default function RadarMap({
   position: [number, number];
   nearest: [number, number, number, boolean];
 }) {
+  const { t } = useTimelineText();
   const [data, setData] = useState<FeatureCollection>();
   const [failed, setFailed] = useState(false);
   const [basemapReady, setBasemapReady] = useState(false);
@@ -61,7 +62,7 @@ export default function RadarMap({
     : undefined;
 
   return (
-    <div className="ct-radar" aria-label="Map of the contract point and detected water">
+    <div className="ct-radar" role="region" aria-label={t("Map of the contract point and detected water")}>
       <MapContainer
         key={date}
         bounds={[contract, water]}
@@ -94,13 +95,13 @@ export default function RadarMap({
           interactive={false}
         />
       </MapContainer>
-      {failed && <div className="ct-map-status" role="status">Flood shapes could not load. The measured distance below is still available.</div>}
-      {!failed && !features && <div className="ct-map-status" role="status">Loading dated flood shapes…</div>}
+      {failed && <div className="ct-map-status" role="status">{t("Flood shapes could not load. The measured distance below is still available.")}</div>}
+      {!failed && !features && <div className="ct-map-status" role="status">{t("Loading dated flood shapes…")}</div>}
       {features && !basemapReady && (
         <div className="ct-map-status" role="status">
           {basemapFailed
-            ? "Satellite basemap unavailable. Radar polygons and the contract point are visible."
-            : "Loading satellite basemap…"}
+            ? t("Satellite basemap unavailable. Radar polygons and the contract point are visible.")
+            : t("Loading satellite basemap…")}
         </div>
       )}
     </div>

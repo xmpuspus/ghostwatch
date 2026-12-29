@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
+import { useTimelineText } from "@/lib/timeline-text";
 import { Layers, MoveHorizontal } from "lucide-react";
 import { VERIFICATION_COLORS, VERIFICATION_LABELS } from "@/lib/constants";
 
@@ -25,6 +26,7 @@ export default function BeforeAfterSlider({
   initialPosition = 50,
   introMotion = true,
 }: BeforeAfterSliderProps) {
+  const { t } = useTimelineText();
   const [position, setPosition] = useState(initialPosition);
   const [isDragging, setIsDragging] = useState(false);
   const [intro, setIntro] = useState(true);
@@ -125,7 +127,7 @@ export default function BeforeAfterSlider({
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={beforeUrl}
-          alt="Before satellite imagery"
+          alt={t("Before satellite imagery")}
           className="absolute inset-0 h-full w-full object-cover"
           draggable={false}
         />
@@ -134,7 +136,7 @@ export default function BeforeAfterSlider({
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={afterUrl}
-          alt="After satellite imagery"
+          alt={t("After satellite imagery")}
           className="absolute inset-0 h-full w-full object-cover"
           style={{
             clipPath: `inset(0 0 0 ${position}%)`,
@@ -168,7 +170,7 @@ export default function BeforeAfterSlider({
           aria-valuenow={Math.round(position)}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label="Drag or use arrow keys to compare before and after satellite imagery"
+          aria-label={t("Drag or use arrow keys to compare before and after satellite imagery")}
         >
           <MoveHorizontal size={14} style={{ color: "var(--color-accent)" }} />
         </div>
@@ -179,13 +181,13 @@ export default function BeforeAfterSlider({
         className="coord absolute left-3 top-3 z-20 rounded px-2 py-1 text-[10px] uppercase tracking-wider"
         style={{ backgroundColor: "rgba(11,14,15,0.78)", color: "var(--color-text-secondary)" }}
       >
-        Before{beforeDate ? ` · ${beforeDate}` : ""}
+        {t("Before")}{beforeDate ? ` · ${beforeDate}` : ""}
       </div>
       <div
         className="coord absolute right-3 top-3 z-20 rounded px-2 py-1 text-[10px] uppercase tracking-wider"
         style={{ backgroundColor: "rgba(11,14,15,0.78)", color: "var(--color-text-secondary)" }}
       >
-        After{afterDate ? ` · ${afterDate}` : ""}
+        {t("After")}{afterDate ? ` · ${afterDate}` : ""}
       </div>
 
       {/* Drag hint until first interaction */}
@@ -194,7 +196,7 @@ export default function BeforeAfterSlider({
           className="instrument-label absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded px-2.5 py-1 !text-[10px]"
           style={{ backgroundColor: "rgba(11,14,15,0.82)", color: "var(--color-text-secondary)" }}
         >
-          <MoveHorizontal size={11} /> Drag to compare
+          <MoveHorizontal size={11} /> {t("Drag to compare")}
         </div>
       )}
 

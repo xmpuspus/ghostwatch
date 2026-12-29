@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import ContractTimeline from "@/components/timeline/ContractTimeline";
+import ContractTimeline, { TimelineLoading } from "@/components/timeline/ContractTimeline";
 import "./timeline.css";
 
 export const metadata: Metadata = {
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function TimelinePage() {
   return (
     <div className="ct-page">
-      <Suspense fallback={<p role="status">Loading contract timeline…</p>}>
+      <Suspense fallback={<TimelineLoading />}>
         <ContractTimeline />
       </Suspense>
     </div>

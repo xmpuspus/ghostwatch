@@ -43,9 +43,9 @@ export const DATA_PATH = "/data/timeline";
 export const CONTRACT_ID = /^[A-Z0-9]{4,20}$/;
 export const SAMPLE_CONTRACT = "19CG0158";
 
-export const labelDate = (value: string) =>
+export const labelDate = (value: string, lang: "en" | "tl" = "en") =>
   /^\d{4}-\d{2}-\d{2}$/.test(value)
-    ? new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeZone: "UTC" }).format(
+    ? new Intl.DateTimeFormat(lang === "tl" ? "fil-PH" : "en-PH", { dateStyle: "medium", timeZone: "UTC" }).format(
         new Date(`${value}T00:00:00Z`),
       )
     : value;

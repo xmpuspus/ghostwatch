@@ -18,7 +18,9 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
 
   useEffect(() => {
-    if (window.localStorage.getItem("tp-lang") === "tl") setLangState("tl");
+    const saved = window.localStorage.getItem("tp-lang") === "tl" ? "tl" : "en";
+    document.documentElement.lang = saved === "tl" ? "fil" : "en";
+    setLangState(saved);
   }, []);
 
   const setLang = (l: Lang) => {

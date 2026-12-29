@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
+import { useTimelineText } from "@/lib/timeline-text";
 import { MoveHorizontal } from "lucide-react";
 
 export interface WaybackRelease {
@@ -17,6 +18,7 @@ interface Props {
   selection?: { before?: string; after?: string };
   onSelection?: (side: "before" | "after", value: string) => void;
   intro?: boolean;
+  onRepair?: (before: string, after: string) => void;
 }
 
 const TILE = (rnum: string) =>
@@ -50,7 +52,9 @@ export default function WaybackComparison({
   selection,
   onSelection,
   intro = true,
+  onRepair,
 }: Props) {
+  const { t } = useTimelineText();
   const options = useMemo(() => thinReleases(releases), [releases]);
 
   // Default before = newest snapshot on/before 2018 — a wide window back from the
@@ -63,13 +67,22 @@ export default function WaybackComparison({
 
   const [localBefore, setBeforeRnum] = useState(defaultBefore);
   const [localAfter, setAfterRnum] = useState(defaultAfter);
-  const valid = (id?: string) => options.some((release) => release.rnum === id);
-  const beforeRnum = selection
-    ? (valid(selection.before) ? selection.before! : defaultBefore)
-    : localBefore;
-  const afterRnum = selection
-    ? (valid(selection.after) ? selection.after! : defaultAfter)
-    : localAfter;
+  const dateOf = (id: string) => options.find((release) => release.rnum === id)?.date ?? "";
+  const requestedBefore = selection ? selection.before ?? defaultBefore : localBefore;
+  const requestedAfter = selection ? selection.after ?? defaultAfter : localAfter;
+  const invalid = !dateOf(requestedBefore) || !dateOf(requestedAfter) ||
+    dateOf(requestedBefore) > dateOf(requestedAfter);
+  const beforeRnum = invalid ? defaultBefore : requestedBefore;
+  const afterRnum = invalid ? defaultAfter : requestedAfter;
+  const [repaired, setRepaired] = useState(false);
+  const [failed, setFailed] = useState({ before: false, after: false });
+
+  useEffect(() => {
+    if (invalid && onRepair && beforeRnum && afterRnum) {
+      setRepaired(true);
+      onRepair(beforeRnum, afterRnum);
+    }
+  }, [invalid, onRepair, beforeRnum, afterRnum]);
   const [pos, setPos] = useState(0.5);
   const [touched, setTouched] = useState(false);
 
@@ -86,7 +99,6 @@ export default function WaybackComparison({
   const posRef = useRef(pos);
   const updateClip = useRef<() => void>(() => {});
 
-  const dateOf = (rnum: string) => options.find((r) => r.rnum === rnum)?.date ?? "";
 
   // Build the map once.
   useEffect(() => {
@@ -96,7 +108,7 @@ export default function WaybackComparison({
       zoom: 16,
       minZoom: 11,
       maxZoom: 19,
-      zoomControl: true,
+      zoomControl: false,
       attributionControl: true,
     });
     map.attributionControl.setPrefix(false);
@@ -110,12 +122,17 @@ export default function WaybackComparison({
       maxNativeZoom: 19,
       maxZoom: 19,
       attribution: "Esri, Maxar, Earthstar Geographics",
-    }).addTo(map);
+    });
     afterLayer.current = L.tileLayer(TILE(afterRnum), {
       pane: "wbAfter",
       maxNativeZoom: 19,
       maxZoom: 19,
-    }).addTo(map);
+    });
+
+    beforeLayer.current.on("tileerror", () => setFailed((value) => ({ ...value, before: true })));
+    afterLayer.current.on("tileerror", () => setFailed((value) => ({ ...value, after: true })));
+    beforeLayer.current.addTo(map);
+    afterLayer.current.addTo(map);
 
     // Clip the "after" pane to the right of the divider, in layer-point space so
     // the wipe tracks correctly while panning/zooming (leaflet-side-by-side trick).
@@ -150,6 +167,13 @@ export default function WaybackComparison({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (!mapRef.current) return;
+    const zoom = L.control.zoom({ zoomInTitle: t("Zoom in"), zoomOutTitle: t("Zoom out") });
+    zoom.addTo(mapRef.current);
+    return () => { zoom.remove(); };
+  }, [t]);
+
   // Keep the clip in sync whenever the divider moves.
   useEffect(() => {
     posRef.current = pos;
@@ -158,9 +182,11 @@ export default function WaybackComparison({
 
   // Swap imagery when a date picker changes.
   useEffect(() => {
+    setFailed((value) => ({ ...value, before: false }));
     if (beforeRnum) beforeLayer.current?.setUrl(TILE(beforeRnum));
   }, [beforeRnum]);
   useEffect(() => {
+    setFailed((value) => ({ ...value, after: false }));
     if (afterRnum) afterLayer.current?.setUrl(TILE(afterRnum));
   }, [afterRnum]);
 
@@ -200,7 +226,7 @@ export default function WaybackComparison({
   return (
     <div>
       <div className="relative" style={{ height, backgroundColor: "#000" }}>
-        <div ref={mapEl} className="absolute inset-0" style={{ height }} aria-hidden="true" />
+        <div ref={mapEl} className="absolute inset-0" style={{ height }} role="region" aria-label={t("Historical imagery map")} />
 
         {/* Wipe divider + registration handle, matching the Sentinel slider */}
         <div
@@ -230,7 +256,7 @@ export default function WaybackComparison({
             aria-valuenow={Math.round(pos * 100)}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label="Drag or use arrow keys to compare older and newer satellite imagery"
+            aria-label={t("Drag or use arrow keys to compare older and newer satellite imagery")}
           >
             <MoveHorizontal size={14} style={{ color: "var(--color-accent)" }} />
           </div>
@@ -238,24 +264,24 @@ export default function WaybackComparison({
 
         {/* Date readouts */}
         <div
-          className="coord pointer-events-none absolute left-3 top-3 z-[600] rounded px-2 py-1 text-[10px] uppercase tracking-wider"
+          className="coord pointer-events-none absolute left-12 top-3 z-[600] rounded px-2 py-1 text-[10px] uppercase tracking-wider"
           style={{ backgroundColor: "rgba(11,14,15,0.78)", color: "var(--color-text-secondary)" }}
         >
-          Older · {dateOf(beforeRnum)}
+          {t("Older")} · {dateOf(beforeRnum)}
         </div>
         <div
           className="coord pointer-events-none absolute right-3 top-3 z-[600] rounded px-2 py-1 text-[10px] uppercase tracking-wider"
           style={{ backgroundColor: "rgba(11,14,15,0.78)", color: "var(--color-text-secondary)" }}
         >
-          Newer · {dateOf(afterRnum)}
+          {t("Newer")} · {dateOf(afterRnum)}
         </div>
 
         {!touched && !sameImagery && (
           <div
-            className="instrument-label pointer-events-none absolute bottom-3 left-1/2 z-[600] flex -translate-x-1/2 items-center gap-1.5 rounded px-2.5 py-1 !text-[10px]"
+            className="pointer-events-none absolute bottom-5 left-1/2 z-[600] flex w-max max-w-[85%] -translate-x-1/2 items-center gap-1.5 rounded px-2.5 py-1 text-center text-xs"
             style={{ backgroundColor: "rgba(11,14,15,0.82)", color: "var(--color-text-secondary)" }}
           >
-            <MoveHorizontal size={11} /> Drag to compare · scroll to zoom
+            <MoveHorizontal size={11} /> {t("Drag to compare · scroll to zoom")}
           </div>
         )}
 
@@ -264,30 +290,46 @@ export default function WaybackComparison({
             className="pointer-events-none absolute bottom-3 left-1/2 z-[600] flex max-w-[88%] -translate-x-1/2 items-center gap-1.5 rounded px-2.5 py-1 text-center text-[10px] leading-snug"
             style={{ backgroundColor: "rgba(11,14,15,0.86)", color: "var(--color-partial)" }}
           >
-            Same date on both sides. Pick two different dates to compare.
+            {t("Same date on both sides. Pick two different dates to compare.")}
           </div>
         )}
       </div>
 
+      {(failed.before || failed.after) && (
+        <p className="px-3 pt-2 text-sm text-[var(--color-partial)]" role="status">
+          {failed.before && failed.after
+            ? t("Some imagery on both sides could not load.")
+            : failed.before ? t("Some older imagery could not load.") : t("Some newer imagery could not load.")}
+          {" "}
+          <button type="button" className="underline" onClick={() => {
+            setFailed({ before: false, after: false });
+            beforeLayer.current?.redraw();
+            afterLayer.current?.redraw();
+          }}>{t("Retry imagery")}</button>
+        </p>
+      )}
+      {(invalid || repaired) && (
+        <p className="px-3 pt-2 text-sm text-[var(--color-partial)]" role="status">
+          {t("The shared dates are unavailable or out of order. The usual comparison is open.")}
+        </p>
+      )}
       {/* Date pickers + honest framing (imagery only, never a verdict) */}
       <div className="flex items-center gap-2 px-3 pt-2.5">
         <DatePicker
-          label="Older"
+          label={t("Older")}
           value={beforeRnum}
-          options={options}
-          onChange={(value) => onSelection ? onSelection("before", value) : setBeforeRnum(value)}
+          options={options.filter((item) => item.date <= dateOf(afterRnum))}
+          onChange={(value) => { setRepaired(false); if (onSelection) onSelection("before", value); else setBeforeRnum(value); }}
         />
         <DatePicker
-          label="Newer"
+          label={t("Newer")}
           value={afterRnum}
-          options={options}
-          onChange={(value) => onSelection ? onSelection("after", value) : setAfterRnum(value)}
+          options={options.filter((item) => item.date >= dateOf(beforeRnum))}
+          onChange={(value) => { setRepaired(false); if (onSelection) onSelection("after", value); else setAfterRnum(value); }}
         />
       </div>
       <p className="px-3 pt-2 text-[11px] leading-snug" style={{ color: "var(--color-text-muted)" }}>
-        Historical imagery from the Esri World Imagery Wayback archive. Dates are when Esri refreshed
-        its basemap, not necessarily when the site was re-photographed. Shown for visual context only,
-        not an automated verdict.
+        {t("Wayback dates identify basemap editions. The photos may be older.")}
       </p>
     </div>
   );

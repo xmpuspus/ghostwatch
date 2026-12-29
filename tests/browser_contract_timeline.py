@@ -3,12 +3,104 @@
 import argparse
 import re
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
+from playwright.sync_api import TimeoutError as BrowserTimeout
 from playwright.sync_api import expect, sync_playwright
 
 CAPALANGAN = re.compile("CAPALANGAN", re.I)
 JULY_22 = re.compile("Carina radar pass.*Jul 22, 2024")
 JULY_30_URL = re.compile("at=flood-2024-07-30$")
+
+
+def wait_for_tiles(page):
+    try:
+        page.wait_for_function(
+            """[".leaflet-tile-pane", ".leaflet-wbAfter-pane"].every((selector) => {
+                const tiles = [...document.querySelectorAll(
+                    ".ct-imagery " + selector + " img.leaflet-tile"
+                )];
+                return tiles.length && tiles.every((tile) => tile.complete)
+                    && tiles.some((tile) => tile.naturalWidth > 0);
+            })""",
+            timeout=12000,
+        )
+    except BrowserTimeout:
+        # Screenshot the explicit provider status when the external service is unavailable.
+        expect(page.locator(".ct-imagery").get_by_role("status").first).to_be_visible()
+
+
+def check_wayback(browser, base, output):
+    address = f"{base}/timeline/?id=19CG0158&at=historical"
+    context = browser.new_context(viewport={"width": 1440, "height": 960}, reduced_motion="reduce")
+    page = context.new_page()
+    page.goto(address, wait_until="domcontentloaded")
+    older = page.get_by_role("combobox", name="Older")
+    newer = page.get_by_role("combobox", name="Newer")
+    expect(older).to_be_visible()
+    frame = page.get_by_role("region", name="Historical imagery map")
+    tile = frame.locator(".leaflet-tile").first
+    expect(tile).to_have_css("position", "absolute")
+    expect(frame).to_have_css("overflow", "hidden")
+    wait_for_tiles(page)
+    page.screenshot(path=output / "05-wayback-desktop-cold.png")
+
+    slider = page.get_by_role("slider")
+    slider.press("ArrowLeft")
+    expect(slider).to_have_attribute("aria-valuenow", "47")
+    page.keyboard.press("Shift+Tab")
+    expect(page.get_by_role("button", name="Zoom out")).to_be_focused()
+    page.keyboard.press("Shift+Tab")
+    expect(page.get_by_role("button", name="Zoom in")).to_be_focused()
+
+    earlier = older.locator("option").first.get_attribute("value")
+    later = older.locator("option").nth(1).get_attribute("value")
+    older.select_option(later)
+    expect(newer.locator(f'option[value="{earlier}"]')).to_have_count(0)
+    for query in (f"before={later}&after={earlier}", f"before=missing&after={earlier}"):
+        page.goto(f"{address}&{query}", wait_until="domcontentloaded")
+        expect(
+            page.get_by_text("The shared dates are unavailable or out of order.", exact=False)
+        ).to_be_visible()
+        selected = parse_qs(urlsplit(page.url).query)
+        assert selected.get("before") == [older.input_value()]
+        assert selected.get("after") == [newer.input_value()]
+        assert (
+            older.locator("option:checked").inner_text()
+            <= newer.locator("option:checked").inner_text()
+        )
+
+    phone = browser.new_context(
+        viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True
+    )
+    mobile = phone.new_page()
+    mobile.goto(address, wait_until="domcontentloaded")
+    mobile.get_by_role("radio", name="TL").click()
+    mobile.reload(wait_until="domcontentloaded")
+    expect(mobile.locator("html")).to_have_attribute("lang", "fil")
+    expect(mobile.get_by_role("heading", level=1)).to_have_text("Kasaysayan ng Imprastraktura")
+    expect(mobile.get_by_role("combobox", name="Mas luma")).to_be_visible()
+    expect(mobile.get_by_role("button", name="Palakihin")).to_be_visible()
+    assert mobile.evaluate("document.documentElement.scrollWidth === window.innerWidth")
+    wait_for_tiles(mobile)
+    mobile.screenshot(path=output / "06-wayback-filipino-phone.png", full_page=True)
+
+    observed = []
+    mobile.route(
+        "https://wayback.maptiles.arcgis.com/**",
+        lambda route: (observed.append(route.request.url), route.abort()),
+    )
+    mobile.reload(wait_until="domcontentloaded")
+    retry = mobile.get_by_role("button", name="Subukang buksan muli ang mga larawan")
+    expect(retry).to_be_visible()
+    assert observed
+    mobile.screenshot(path=output / "07-wayback-outage-phone.png", full_page=True)
+    count = len(observed)
+    retry.click()
+    expect(retry).to_be_visible()
+    assert len(observed) > count, observed
+    context.close()
+    phone.close()
 
 
 def main():
@@ -111,9 +203,11 @@ def main():
             page.get_by_role("alert").filter(has_text="That contract ID could not be read.")
         ).to_be_visible()
         assert not errors, errors
+        check_wayback(browser, args.base, args.output)
         browser.close()
         print("Map search, date links, browser history and phone layout passed")
         print("Imagery, budget records, evidence coverage and invalid IDs passed")
+        print("Cold Wayback CSS, dates, offline tiles, keyboard and Filipino persistence passed")
 
 
 if __name__ == "__main__":

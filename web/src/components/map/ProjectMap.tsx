@@ -3,7 +3,6 @@
 import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { MapContainer, TileLayer, CircleMarker, Marker, useMap, useMapEvents } from "react-leaflet";
 import L, { type LatLngBounds, type Map as LeafletMap, type PathOptions } from "leaflet";
-import "leaflet/dist/leaflet.css";
 import { MapPin, Building2, Calendar, Banknote, Loader2, TriangleAlert, SatelliteDish, X, Crosshair, Search, ChevronDown } from "lucide-react";
 import {
   MAP_CENTER,
@@ -20,6 +19,7 @@ import BeforeAfterSlider from "@/components/satellite/BeforeAfterSlider";
 import WaybackComparison, { type WaybackRelease } from "@/components/satellite/WaybackComparison";
 import { STRINGS, useLang, type Lang } from "@/lib/lang";
 import type { Project, VerificationStatus, VerificationResult } from "@/types/project";
+import { useTimelineText } from "@/lib/timeline-text";
 import { timelineHref } from "@/lib/contract-timeline";
 
 type MapStyle = "streets" | "satellite" | "light";
@@ -788,6 +788,7 @@ function SatelliteModal({
 }
 
 function PopupCard({ project, caseData }: { project: Project; caseData?: VerificationResult }) {
+  const { t: timelineText } = useTimelineText();
   const vcolor = VERIFICATION_COLORS[project.verification_status] ?? "#768d87";
   const flagged = project.verification_status === "NOT_VISIBLE";
   const { lang } = useLang();
@@ -841,7 +842,7 @@ function PopupCard({ project, caseData }: { project: Project; caseData?: Verific
         href={timelineHref(project.id)}
         className="mt-3 inline-flex min-h-10 items-center gap-2 rounded border border-[var(--accent-line)] px-3 text-xs font-semibold text-[var(--color-accent)]"
       >
-        <Calendar size={14} aria-hidden="true" /> Open contract timeline
+        <Calendar size={14} aria-hidden="true" /> {timelineText("Open contract timeline")}
       </a>
       {caseData && (
         <a
