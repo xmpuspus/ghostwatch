@@ -11,6 +11,36 @@ from playwright.sync_api import expect, sync_playwright
 CAPALANGAN = re.compile("CAPALANGAN", re.I)
 JULY_22 = re.compile("Carina radar pass.*Jul 22, 2024")
 JULY_30_URL = re.compile("at=flood-2024-07-30$")
+CARINA_ROUTE = "**/data/timeline/carina.geojson"
+
+
+def check_geojson_download(page):
+    """Use the inline response headers from the public host."""
+
+    def inline_geojson(route):
+        response = route.fetch()
+        route.fulfill(
+            response=response,
+            headers={
+                **response.headers,
+                "content-type": "application/geo+json",
+                "content-disposition": 'inline; filename="carina.geojson"',
+            },
+        )
+
+    page.context.route(CARINA_ROUTE, inline_geojson)
+    original_url = page.url
+    try:
+        with page.expect_download(timeout=5000) as downloaded:
+            page.get_by_role("link", name="Download Carina GeoJSON").click()
+        download = downloaded.value
+        assert download.suggested_filename == "carina.geojson"
+        source = Path(__file__).resolve().parents[1] / "web/public/data/timeline/carina.geojson"
+        assert download.path().read_bytes() == source.read_bytes()
+        assert page.url == original_url
+        assert len(page.context.pages) == 1
+    finally:
+        page.context.unroute(CARINA_ROUTE, inline_geojson)
 
 
 def wait_for_tiles(page):
@@ -165,6 +195,7 @@ def main():
         expect(page.get_by_role("status", name="Loading dated flood shapes…")).to_have_count(0)
         expect(page.locator(".ct-radar canvas").first).to_be_visible()
         expect(page.get_by_text("Loading satellite basemap…", exact=True)).to_have_count(0)
+        check_geojson_download(page)
         page.get_by_role("button", name="Copy this moment").click()
         expect(page.get_by_text("Link copied", exact=True)).to_be_visible()
         target = page.evaluate("navigator.clipboard.readText()")

@@ -363,7 +363,9 @@ function FloodEvidence({ record, index, date }: { record: ContractRecord; index:
         </p>
         <p>{t("Blue marks water detected by FloodWatch.PH from this Sentinel-1 pass. The ring is a DPWH planning coordinate. Distance is to the closest polygon in the published study area. The Esri basemap provides location context.")}</p>
         <p>{t("Radar captures a single pass. The contract point may differ from the built structure, and the polygons alone cannot establish what the works experienced or caused.")}</p>
-        <Citation href={`${DATA_PATH}/carina.geojson`}>{t("Download Carina GeoJSON")}</Citation>
+        <a className="ct-cite" href={`${DATA_PATH}/carina.geojson`} download="carina.geojson">
+          {t("Download Carina GeoJSON")}
+        </a>
         <Citation href={index.sources.radar}>{t("FloodWatch.PH, CC BY 4.0. Contains modified Copernicus Sentinel data 2024.")}</Citation>
       </div>
     </>
