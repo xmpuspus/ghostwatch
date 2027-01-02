@@ -36,5 +36,10 @@
   },
   "engines": {
     "node": "^20.19.0 || ^22.13.0 || >=24"
+  },
+  "overrides": {
+    "@next/eslint-plugin-next@14.2.35": {
+      "glob": "10.5.0"
+    }
   }
 }
